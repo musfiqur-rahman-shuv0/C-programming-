@@ -1,1 +1,66 @@
 # C-programming-
+C language uses for low level access to memory 
+                   and  high performance maintaining.
+
+
+[c structure : ]
+
+#include <stdio.h>
+int main () 
+{
+
+// write here code
+
+return 0;
+}
+
+
+
+
+
+#include <stdio.h> ---------->  the header file which provides standard input / output functions including printf().
+
+#include <stdio.h> means ======== includes the standard input/output library so you can use printf(declaration).
+
+
+
+
+int main ()------------>   main function. after that 2nd bracket start
+{
+
+ //write code here 
+
+printf("Hello world!");        ----------------> here printf works for print this text to the monitor screen .
+
+return 0 ;
+
+}  (2nd bracket close).
+
+
+
+
+
+
+
+
+Things to know :
+#1= printf = output = which print 
+    scanf  = input  = which scan
+     between the brakets :
+
+#2|  // = single-line comment [ comments are ignored by the compiler and invalid]
+    /*..........*/ = multi-line comment
+
+
+
+#3 () = parentheses
+   == = equal to 
+  !=  = not equal 
+  ||  = or 
+ &&   = and 
+  +   = addition 
+ -    = subtraction 
+ *    = multiplication
+\n   =  add new line 
+\t   = add spacing
+\b   = backspace 
