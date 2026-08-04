@@ -3,6 +3,7 @@ C language uses for low level access to memory
                    and  high performance maintaining.
 
 
+
 [c structure : ]
 
 #include <stdio.h>
@@ -18,11 +19,15 @@ return 0;
 
 
 
-#include <stdio.h> ---------->  the header file which provides standard input / output functions including printf().
-
-#include <stdio.h> means ======== includes the standard input/output library so you can use printf(declaration).
 
 
+
+
+
+
+#include <stdio.h> ---------->>  the header file which provides standard input / output functions including printf().
+
+#include <stdio.h> means ========>> includes the standard input/output library so you can use printf(declaration).
 
 
 int main ()------------>   main function. after that 2nd bracket start
@@ -43,10 +48,13 @@ return 0 ;
 
 
 
+
+
+
 Things to know :
 #1= printf = output = which print 
     scanf  = input  = which scan
-     between the brakets :
+      ; = semi-colon for every statement
 
 #2|  // = single-line comment [ comments are ignored by the compiler and invalid]
     /*..........*/ = multi-line comment
