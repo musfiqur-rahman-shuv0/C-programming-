@@ -1,0 +1,315 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+#define MAX_ACCOUNTS 100
+#define NAME_LENGTH 50
+
+/* ============================
+   GLOBAL VARIABLES & ARRAYS
+   ============================ */
+int accountNumbers[MAX_ACCOUNTS];
+char accountNames[MAX_ACCOUNTS][NAME_LENGTH];  /* 2D Array for Strings */
+double balances[MAX_ACCOUNTS];
+int accountCount = 0;
+
+/* ============================
+   FUNCTION PROTOTYPES
+   ============================ */
+void displayMenu();
+void createAccount();
+void depositMoney();
+void withdrawMoney();
+void checkBalance();
+void transferMoney();
+void displayAllAccounts();
+int findAccountIndex(int accNum);
+void clearInputBuffer();
+void printHeader();
+
+/* ============================
+   MAIN FUNCTION
+   ============================ */
+int main() {
+    int choice;
+
+    printHeader();
+    printf("Welcome to the Banking System Simulation!\n\n");
+
+    /* Main Program Loop */
+    do {
+        displayMenu();
+        printf("Enter your choice: ");
+
+        if (scanf("%d", &choice) != 1) {
+            printf("\nInvalid input! Please enter a number.\n");
+            clearInputBuffer();
+            continue;
+        }
+        clearInputBuffer();
+
+    switch (choice) {
+            case 1: createAccount(); break;
+            case 2: depositMoney(); break;
+            case 3: withdrawMoney(); break;
+            case 4: checkBalance(); break;
+            case 5: transferMoney(); break;
+            case 6: displayAllAccounts(); break;
+            case 0: printf("\nThank you for using Banking System. Goodbye!\n"); break;
+            default: printf("\nInvalid choice! Please try again.\n");
+        }
+        printf("\nPress Enter to continue...");
+        getchar();
+
+    } while (choice != 0);
+
+    return 0;
+}
+
+/* ============================
+   FUNCTION DEFINITIONS
+   ============================ */
+
+void printHeader() {
+    printf("========================================\n");
+    printf("      BANKING SYSTEM SIMULATION\n");
+    printf("========================================\n");
+}
+
+void displayMenu() {
+    printf("\n------------ MAIN MENU ------------\n");
+    printf("1. Create Account\n");
+    printf("2. Deposit Money\n");
+    printf("3. Withdraw Money\n");
+    printf("4. Check Balance\n");
+    printf("5. Transfer Money\n");
+    printf("6. Display All Accounts\n");
+    printf("0. Exit\n");
+    printf("-----------------------------------\n");
+}
+
+void clearInputBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/* Find account index by account number */
+int findAccountIndex(int accNum) {
+    int i;
+    for (i = 0; i < accountCount; i++) {
+        if (accountNumbers[i] == accNum) {
+            return i;
+        }
+    }
+    return -1;  /* Not found */
+}
+
+/* Feature 1: Create Account */
+void createAccount() {
+    if (accountCount >= MAX_ACCOUNTS) {
+        printf("\nError: Maximum account limit reached!\n");
+        return;
+    }
+
+    int accNum;
+    char name[NAME_LENGTH];
+
+    printf("\n--- CREATE NEW ACCOUNT ---\n");
+
+    printf("Enter Account Number (integer): ");
+    if (scanf("%d", &accNum) != 1) {
+        printf("Invalid account number!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    /* Check if account number already exists */
+    if (findAccountIndex(accNum) != -1) {
+        printf("Error: Account number %d already exists!\n", accNum);
+        return;
+    }
+
+    printf("Enter Account Holder Name: ");
+    fgets(name, NAME_LENGTH, stdin);
+    name[strcspn(name, "\n")] = '\0';  /* Remove newline */
+
+    /* Store in arrays */
+    accountNumbers[accountCount] = accNum;
+    strcpy(accountNames[accountCount], name);
+    balances[accountCount] = 0.0;
+    accountCount++;
+
+    printf("\nSuccess! Account created for %s.\n", name);
+    printf("Account Number: %d | Initial Balance: $0.00\n", accNum);
+}
+
+/* Feature 2: Deposit Money */
+void depositMoney() {
+    int accNum, index;
+    double amount;
+
+    printf("\n--- DEPOSIT MONEY ---\n");
+    printf("Enter Account Number: ");
+    scanf("%d", &accNum);
+    clearInputBuffer();
+
+    index = findAccountIndex(accNum);
+    if (index == -1) {
+        printf("Error: Account not found!\n");
+        return;
+    }
+
+    printf("Enter amount to deposit: $");
+    if (scanf("%lf", &amount) != 1 || amount <= 0) {
+        printf("Invalid amount!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    balances[index] += amount;
+    printf("\nDeposit successful!\n");
+    printf("Account Holder: %s\n", accountNames[index]);
+    printf("New Balance: $%.2f\n", balances[index]);
+}
+
+/* Feature 3: Withdraw Money */
+void withdrawMoney() {
+    int accNum, index;
+    double amount;
+
+    printf("\n--- WITHDRAW MONEY ---\n");
+    printf("Enter Account Number: ");
+    scanf("%d", &accNum);
+    clearInputBuffer();
+
+    index = findAccountIndex(accNum);
+    if (index == -1) {
+        printf("Error: Account not found!\n");
+        return;
+    }
+
+    printf("Enter amount to withdraw: $");
+    if (scanf("%lf", &amount) != 1 || amount <= 0) {
+        printf("Invalid amount!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    if (amount > balances[index]) {
+        printf("Error: Insufficient balance!\n");
+        printf("Current Balance: $%.2f\n", balances[index]);
+        return;
+    }
+
+    balances[index] -= amount;
+    printf("\nWithdrawal successful!\n");
+    printf("Account Holder: %s\n", accountNames[index]);
+    printf("New Balance: $%.2f\n", balances[index]);
+}
+
+/* Feature 4: Check Balance */
+void checkBalance() {
+    int accNum, index;
+
+    printf("\n--- CHECK BALANCE ---\n");
+    printf("Enter Account Number: ");
+    scanf("%d", &accNum);
+    clearInputBuffer();
+
+    index = findAccountIndex(accNum);
+    if (index == -1) {
+        printf("Error: Account not found!\n");
+        return;
+    }
+
+    printf("\nAccount Details:\n");
+    printf("-------------------------------\n");
+    printf("Account Number : %d\n", accountNumbers[index]);
+    printf("Holder Name    : %s\n", accountNames[index]);
+    printf("Current Balance: $%.2f\n", balances[index]);
+    printf("-------------------------------\n");
+}
+
+/* Feature 5: Transfer Money */
+void transferMoney() {
+    int fromAcc, toAcc, fromIndex, toIndex;
+    double amount;
+
+    printf("\n--- TRANSFER MONEY ---\n");
+
+    printf("Enter Sender Account Number: ");
+    scanf("%d", &fromAcc);
+    clearInputBuffer();
+
+    fromIndex = findAccountIndex(fromAcc);
+    if (fromIndex == -1) {
+        printf("Error: Sender account not found!\n");
+        return;
+    }
+
+    printf("Enter Receiver Account Number: ");
+    scanf("%d", &toAcc);
+    clearInputBuffer();
+
+    toIndex = findAccountIndex(toAcc);
+    if (toIndex == -1) {
+        printf("Error: Receiver account not found!\n");
+        return;
+    }
+
+    if (fromIndex == toIndex) {
+        printf("Error: Cannot transfer to the same account!\n");
+        return;
+    }
+
+    printf("Enter amount to transfer: $");
+    if (scanf("%lf", &amount) != 1 || amount <= 0) {
+        printf("Invalid amount!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    if (amount > balances[fromIndex]) {
+        printf("Error: Insufficient balance in sender's account!\n");
+        printf("Current Balance: $%.2f\n", balances[fromIndex]);
+        return;
+    }
+
+    /* Perform transfer */
+    balances[fromIndex] -= amount;
+    balances[toIndex] += amount;
+
+    printf("\nTransfer Successful!\n");
+    printf("From: %s (New Bal: $%.2f)\n", accountNames[fromIndex], balances[fromIndex]);
+    printf("To  : %s (New Bal: $%.2f)\n", accountNames[toIndex], balances[toIndex]);
+}
+
+/* Feature 6: Display All Accounts */
+void displayAllAccounts() {
+    int i;
+
+    printf("\n========== ALL ACCOUNTS ==========\n");
+
+    if (accountCount == 0) {
+        printf("No accounts found in the system.\n");
+        return;
+    }
+
+    printf("%-15s %-25s %-15s\n", "Acc. Number", "Holder Name", "Balance ($)");
+    printf("--------------------------------------------------------\n");
+
+    for (i = 0; i < accountCount; i++) {
+        printf("%-15d %-25s %-15.2f\n",
+               accountNumbers[i],
+               accountNames[i],
+               balances[i]);
+    }
+
+    printf("--------------------------------------------------------\n");
+    printf("Total Accounts: %d\n", accountCount);
+}
