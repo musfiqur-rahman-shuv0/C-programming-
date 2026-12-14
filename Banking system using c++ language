@@ -1,0 +1,436 @@
+// ============================================================
+//  BANKING SYSTEM
+//  g++ -std=c++11 -o bank bank.cpp
+// ============================================================
+#include <iostream>
+#include <string>
+using namespace std;
+
+// ============ Class 1: Person (Abstract) ============
+class Person {
+protected:
+    string name;
+    string phone;
+public:
+    Person() { name = ""; phone = ""; }
+    Person(string n, string p) { name = n; phone = p; }
+    virtual ~Person() {}             // virtual destructor
+
+    string getName()  { return name; }
+    string getPhone() { return phone; }
+
+    virtual void display() = 0;      // pure virtual function
+};
+
+// ============ Class 2: Customer ============
+class Customer : public Person {
+private:
+    int custID;
+public:
+    Customer() : Person() { custID = 0; }
+    Customer(int id, string n, string p) : Person(n, p) { custID = id; }
+    Customer(int id, string n) : Person(n, "N/A") { custID = id; }   // overloaded constructor
+
+    int getCustID() { return custID; }
+
+    void display() {
+        cout << "  [Customer] ID:" << custID
+             << " | Name:" << name
+             << " | Phone:" << phone << endl;
+    }
+};
+
+// ============ Class 3: VIPCustomer ============
+// Multilevel inheritance: Person -> Customer -> VIPCustomer
+class VIPCustomer : public Customer {
+private:
+    double creditLimit;
+public:
+    VIPCustomer() : Customer() { creditLimit = 0; }
+    VIPCustomer(int id, string n, string p, double cl)
+        : Customer(id, n, p) { creditLimit = cl; }
+
+    void display() {
+        cout << "  [VIP]      ID:" << getCustID()
+             << " | Name:" << name
+             << " | Phone:" << phone
+             << " | Credit:$" << creditLimit << endl;
+    }
+};
+
+// ============ Class 4: Transaction ============
+class Transaction {
+private:
+    int    accNum;
+    double amount;
+    string type;
+public:
+    Transaction() { accNum = 0; amount = 0; type = ""; }
+    Transaction(int a, double amt, string t) {
+        accNum = a; amount = amt; type = t;
+    }
+    int    getAccNum() { return accNum; }
+
+    // overloaded << operator (prints a transaction)
+    friend ostream& operator<<(ostream& os, Transaction& t) {
+        os << "    Acc#" << t.accNum
+           << " | " << t.type
+           << " | $" << t.amount;
+        return os;
+    }
+};
+
+// ============ Class 5: Account (Abstract) ============
+class Account {
+protected:
+    int    accNum;
+    int    custID;
+    double balance;
+public:
+    Account() { accNum = 0; custID = 0; balance = 0; }
+    Account(int a, int c, double b) { accNum = a; custID = c; balance = b; }
+    virtual ~Account() {}
+
+    int    getAccNum()  { return accNum; }
+    int    getCustID()  { return custID; }
+    double getBalance() { return balance; }
+
+    // overloaded += operator (deposit)
+    Account& operator+=(double amount) {
+        balance += amount;
+        return *this;
+    }
+
+    // friend function
+    friend void showSummary(Account& a);
+
+    // pure virtual functions
+    virtual void displayInfo() = 0;
+    virtual bool withdraw(double amount) = 0;
+};
+
+// friend function definition
+void showSummary(Account& a) {
+    cout << "  Account #" << a.accNum
+         << " | Owner ID:" << a.custID
+         << " | Balance:$" << a.balance << endl;
+}
+
+// ============ Class 6: SavingsAccount ============
+// Inherits from Account (hierarchical inheritance)
+class SavingsAccount : public Account {
+private:
+    double interestRate;
+public:
+    SavingsAccount() : Account() { interestRate = 3.5; }
+    SavingsAccount(int a, int c, double b, double r)
+        : Account(a, c, b) { interestRate = r; }
+
+    void displayInfo() {
+        cout << "  [Savings] Acc#" << accNum
+             << " | Balance:$" << balance
+             << " | Rate:" << interestRate << "%" << endl;
+    }
+
+    // Savings cannot go below 0
+    bool withdraw(double amount) {
+        if (balance - amount >= 0) {
+            balance -= amount;
+            return true;
+        }
+        return false;
+    }
+};
+
+// ============ Class 7: CurrentAccount ============
+// Inherits from Account (hierarchical inheritance)
+class CurrentAccount : public Account {
+private:
+    double overdraftLimit;
+public:
+    CurrentAccount() : Account() { overdraftLimit = 5000; }
+    CurrentAccount(int a, int c, double b, double od)
+        : Account(a, c, b) { overdraftLimit = od; }
+
+    void displayInfo() {
+        cout << "  [Current] Acc#" << accNum
+             << " | Balance:$" << balance
+             << " | Overdraft:$" << overdraftLimit << endl;
+    }
+
+    // Current can go negative, up to the overdraft limit
+    bool withdraw(double amount) {
+        if (balance - amount >= -overdraftLimit) {
+            balance -= amount;
+            return true;
+        }
+        return false;
+    }
+};
+
+// ============ Class 8: Bank ============
+class Bank {
+private:
+    Customer*   customers[100];
+    Account*    accounts[50];
+    Transaction transactions[300];   // array of objects
+    int custCount, accCount, transCount;
+    int nextAccNum;                  // next account number
+
+    Customer* findCustomer(int id) {
+        for (int i = 0; i < custCount; i++)
+            if (customers[i]->getCustID() == id) return customers[i];
+        return NULL;
+    }
+    Account* findAccount(int num) {
+        for (int i = 0; i < accCount; i++)
+            if (accounts[i]->getAccNum() == num) return accounts[i];
+        return NULL;
+    }
+    void log(int accNum, double amt, string type) {
+        if (transCount < 300)
+            transactions[transCount++] = Transaction(accNum, amt, type);
+    }
+
+public:
+    Bank() {
+        custCount = 0;
+        accCount = 0;
+        transCount = 0;
+        nextAccNum = 1001;           // first account will be 1001
+    }
+    ~Bank() {
+        for (int i = 0; i < custCount; i++) delete customers[i];
+        for (int i = 0; i < accCount;  i++) delete accounts[i];
+    }
+
+    // ---------- 1. Customer Management ----------
+    void addCustomer() {
+        int id, type;
+        string name, phone;
+        cout << "Customer ID: ";            cin >> id;
+        cout << "Type (1=Normal, 2=VIP): "; cin >> type;
+        cin.ignore();
+        cout << "Name: ";  getline(cin, name);
+        cout << "Phone: "; getline(cin, phone);
+
+        if (type == 2) {
+            double cl;
+            cout << "Credit Limit: "; cin >> cl;
+            customers[custCount++] = new VIPCustomer(id, name, phone, cl);
+        } else {
+            customers[custCount++] = new Customer(id, name, phone);
+        }
+        cout << "Customer added.\n";
+    }
+    void showAllCustomers() {
+        cout << "\n--- All Customers ---\n";
+        for (int i = 0; i < custCount; i++)
+            customers[i]->display();          // calls the right display()
+    }
+
+    // ---------- 2. Account Management ----------
+    void addAccount() {
+        int custID, type;
+        double bal;
+
+        cout << "Customer ID: ";                cin >> custID;
+        if (findCustomer(custID) == NULL) {
+            cout << "Customer not found.\n"; return;
+        }
+        cout << "Initial Balance: ";            cin >> bal;
+        cout << "Type (1=Savings, 2=Current): ";cin >> type;
+
+        int accNum = nextAccNum++;              // account number is created automatically
+
+        if (type == 1)
+            accounts[accCount++] = new SavingsAccount(accNum, custID, bal, 4.5);
+        else
+            accounts[accCount++] = new CurrentAccount(accNum, custID, bal, 10000);
+
+        cout << "Account opened. Account Number: " << accNum << endl;
+    }
+    void showAllAccounts() {
+        cout << "\n--- All Accounts ---\n";
+        for (int i = 0; i < accCount; i++)
+            accounts[i]->displayInfo();       // calls the right displayInfo()
+    }
+
+    // ---------- 3. Deposit (uses operator +=) ----------
+    void deposit() {
+        int accNum; double amount;
+        cout << "Account Number: "; cin >> accNum;
+        cout << "Amount: ";         cin >> amount;
+        Account* a = findAccount(accNum);
+        if (!a) { cout << "Account not found.\n"; return; }
+
+        *a += amount;                          // operator overloading
+        log(accNum, amount, "Deposit");
+        cout << "Deposited. New balance: $" << a->getBalance() << endl;
+    }
+
+    // ---------- 4. Withdraw ----------
+    void withdraw() {
+        int accNum; double amount;
+        cout << "Account Number: "; cin >> accNum;
+        cout << "Amount: ";         cin >> amount;
+        Account* a = findAccount(accNum);
+        if (!a) { cout << "Account not found.\n"; return; }
+
+        if (a->withdraw(amount)) {             // calls the right withdraw()
+            log(accNum, amount, "Withdraw");
+            cout << "Withdrew. New balance: $" << a->getBalance() << endl;
+        } else {
+            cout << "Insufficient funds.\n";
+        }
+    }
+
+    // ---------- 5. Transfer ----------
+    void transfer() {
+        int fromNum, toNum; double amount;
+        cout << "From Account: "; cin >> fromNum;
+        cout << "To Account: ";   cin >> toNum;
+        cout << "Amount: ";       cin >> amount;
+
+        if (fromNum == toNum) {
+            cout << "Cannot transfer to the same account.\n"; return;
+        }
+        Account* from = findAccount(fromNum);
+        Account* to   = findAccount(toNum);
+        if (!from || !to) { cout << "One or both accounts not found.\n"; return; }
+
+        if (from->withdraw(amount)) {
+            *to += amount;                      // operator overloading
+            log(fromNum, amount, "Transfer Out");
+            log(toNum,   amount, "Transfer In");
+            cout << "Transfer complete.\n";
+        } else {
+            cout << "Insufficient funds.\n";
+        }
+    }
+
+    // ---------- 6. Check Balance (uses friend function) ----------
+    void checkBalance() {
+        int accNum;
+        cout << "Account Number: "; cin >> accNum;
+        Account* a = findAccount(accNum);
+        if (!a) { cout << "Account not found.\n"; return; }
+        showSummary(*a);                        // friend function
+    }
+
+    // ---------- 7. Transaction History ----------
+    void history() {
+        int accNum;
+        cout << "Account Number: "; cin >> accNum;
+        cout << "\n--- History for Acc#" << accNum << " ---\n";
+        bool any = false;
+        for (int i = 0; i < transCount; i++) {
+            if (transactions[i].getAccNum() == accNum) {
+                cout << transactions[i] << endl;   // operator <<
+                any = true;
+            }
+        }
+        if (!any) cout << "  No transactions.\n";
+    }
+
+    // ---------- 8. Search (function overloading) ----------
+    void searchCustomer(int id) {
+        for (int i = 0; i < custCount; i++) {
+            if (customers[i]->getCustID() == id) {
+                cout << "Found:\n"; customers[i]->display(); return;
+            }
+        }
+        cout << "Not found.\n";
+    }
+    void searchCustomer(string name) {
+        for (int i = 0; i < custCount; i++) {
+            if (customers[i]->getName() == name) {
+                cout << "Found:\n"; customers[i]->display(); return;
+            }
+        }
+        cout << "Not found.\n";
+    }
+
+    // ---------- 9. Generate Reports ----------
+    void generateReport() {
+        int vipCount = 0;
+        for (int i = 0; i < custCount; i++)
+            if (dynamic_cast<VIPCustomer*>(customers[i]) != NULL) vipCount++;
+
+        double totalMoney = 0;
+        for (int i = 0; i < accCount; i++)
+            totalMoney += accounts[i]->getBalance();
+
+        cout << "\n========== BANK REPORT ==========\n";
+        cout << " Total Customers : " << custCount
+             << " (" << vipCount << " VIP, " << (custCount - vipCount) << " Normal)\n";
+        cout << " Total Accounts  : " << accCount << endl;
+        cout << " Total Money     : $" << totalMoney << endl;
+        cout << " Transactions    : " << transCount << endl;
+        cout << "=================================\n";
+    }
+};
+
+// ============ MAIN ============
+int main() {
+    Bank bank;
+    int choice;
+
+    do {
+        cout << "\n===== BANKING SYSTEM =====\n";
+        cout << " 1. Customer Management\n";
+        cout << " 2. Account Management\n";
+        cout << " 3. Deposit Money\n";
+        cout << " 4. Withdraw Money\n";
+        cout << " 5. Transfer Money\n";
+        cout << " 6. Check Balance\n";
+        cout << " 7. Transaction History\n";
+        cout << " 8. Search Information\n";
+        cout << " 9. Generate Reports\n";
+        cout << "10. Exit\n";
+        cout << "Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1: {
+                int sub;
+                cout << "1. Add Customer  2. Show All: "; cin >> sub;
+                if (sub == 1) bank.addCustomer();
+                else          bank.showAllCustomers();
+                break;
+            }
+            case 2: {
+                int sub;
+                cout << "1. Open Account  2. Show All: "; cin >> sub;
+                if (sub == 1) bank.addAccount();
+                else          bank.showAllAccounts();
+                break;
+            }
+            case 3:  bank.deposit();      break;
+            case 4:  bank.withdraw();     break;
+            case 5:  bank.transfer();     break;
+            case 6:  bank.checkBalance(); break;
+            case 7:  bank.history();      break;
+            case 8: {
+                int sub;
+                cout << "Search by (1=ID, 2=Name): "; cin >> sub;
+                if (sub == 1) {
+                    int id;
+                    cout << "ID: "; cin >> id;
+                    bank.searchCustomer(id);
+                } else {
+                    string name;
+                    cin.ignore();
+                    cout << "Name: "; getline(cin, name);
+                    bank.searchCustomer(name);
+                }
+                break;
+            }
+            case 9:  bank.generateReport(); break;
+            case 10: cout << "Goodbye.\n"; break;
+            default: cout << "Invalid choice.\n";
+        }
+    } while (choice != 10);
+
+    return 0;
+}
